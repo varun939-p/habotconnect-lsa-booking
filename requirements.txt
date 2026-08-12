@@ -1,0 +1,11 @@
+# Production runtime dependencies.
+# Install with:  pip install -r requirements.txt
+Django>=5.0,<5.3
+djangorestframework>=3.15,<3.17
+requests>=2.32,<3
+python-dotenv>=1.0,<2
+dj-database-url>=2.2,<3
+# PostgreSQL driver (required in production; SQLite dev needs nothing extra):
+psycopg[binary]>=3.2
+# Production web server:
+gunicorn>=23.0

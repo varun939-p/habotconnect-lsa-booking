@@ -1,0 +1,57 @@
+# ---------------------------------------------------------------------------
+# CI pipeline: runs the full automated test suite on every push to `main`
+# (and on pull requests targeting `main`).
+#
+# The pipeline is deliberately lean and deterministic:
+#   1. check out the repository
+#   2. set up Python (3.11 and 3.12, the supported matrix)
+#   3. install dependencies (pip cache enabled)
+#   4. run Django system checks
+#   5. run the pytest suite
+#
+# No services are required -- the test settings use an in-memory SQLite
+# database, so the pipeline runs anywhere with zero configuration.
+# ---------------------------------------------------------------------------
+name: Test Suite
+
+# Quoted on purpose: in YAML 1.1 a bare `on:` is parsed as a boolean, which
+# breaks strict linters; GitHub Actions accepts both forms.
+"on":
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Django system checks
+        run: python manage.py check --settings=config.settings.test
+
+      - name: Run automated test suite
+        run: pytest -v
+
+      # Fail loudly if any model/API code drifted from the migrations.
+      - name: Verify migrations are up to date
+        run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
